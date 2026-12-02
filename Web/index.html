@@ -647,12 +647,29 @@
 
                             <div id="wiz_manual_fields" style="display: none;">
                                 <label class="setup-input-label" data-i18n="lbl_weather_pattern">Pola cuaca tropis</label>
-                                <select id="wiz_manual_preset" class="setup-select">
+                                <select id="wiz_manual_preset" class="setup-select" onchange="onWizardManualPresetChange(this.value)">
                                     <option value="Tipikal Tropis Indonesia (Pagi Cerah -> Siang Berawan -> Sore Hujan)" selected>Tipikal tropis (Cerah siang, sore hujan)</option>
                                     <option value="Cerah Terik Seharian (Musim Kemarau / Peak Solar)">Cerah terik kemarau penuh</option>
                                     <option value="Musim Hujan Basah (Mendung & Hujan Seharian)">Musim hujan &amp; mendung</option>
                                     <option value="Badai Ekstrem Siang Hari (Pagi Terik -> Badai Petir Siang)">Badai ekstrem jam 12-15</option>
+                                    <option value="Berawan Tebal Stabil (Diffuse Radiation)">Berawan tebal stabil</option>
+                                    <option value="custom">Kustom (Atur tiap 3 jam)</option>
                                 </select>
+
+                                <div id="wiz_manual_slots_container" style="display: none; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; margin-bottom: 12px; max-height: 240px; overflow-y: auto;">
+                                    <table class="slot-editor-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 24%;" data-i18n="tbl_col_hour">Jam</th>
+                                                <th style="width: 50%;" data-i18n="tbl_col_weather">Cuaca</th>
+                                                <th style="width: 26%;" data-i18n="tbl_col_temp">Suhu (°C)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="wiz_manual_slots_tbody">
+                                            <!-- Dinamis via JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
 
@@ -1598,6 +1615,9 @@
                 lbl_district: 'Kecamatan',
                 lbl_forecast_day: 'Hari prakiraan',
                 lbl_weather_pattern: 'Pola cuaca tropis',
+                tbl_col_hour: 'Jam',
+                tbl_col_weather: 'Cuaca',
+                tbl_col_temp: 'Suhu (°C)',
                 card1_footer: 'Efisiensi insolasi dihitung per jam',
                 card2_title: '2. Gardu trafo & saluran JTR',
                 card2_desc: 'Konfigurasi trafo distribusi 20kV/0.4kV dan saluran tegangan rendah.',
@@ -1741,6 +1761,9 @@
                 lbl_district: 'District',
                 lbl_forecast_day: 'Forecast day',
                 lbl_weather_pattern: 'Tropical weather pattern',
+                tbl_col_hour: 'Time',
+                tbl_col_weather: 'Weather',
+                tbl_col_temp: 'Temp (°C)',
                 card1_footer: 'Insolation efficiency calculated hourly',
                 card2_title: '2. Transformer & LV feeder',
                 card2_desc: '20kV/0.4kV distribution transformer and low-voltage line configuration.',
@@ -1863,6 +1886,8 @@
                 '0': 'Today',
                 '1': 'Tomorrow',
                 '2': 'Day after tomorrow',
+                'Berawan Tebal Stabil (Diffuse Radiation)': 'Overcast stable (Diffuse radiation)',
+                'custom': 'Custom (Edit every 3 hours)',
                 'Linear Radial (Standar)': 'Linear radial (Standard)',
                 'Percabangan di Tiang 2 (2 Cabang)': 'Branch at Pole 2 (2 branches)',
                 'Percabangan di Tiang 3 (2 Cabang)': 'Branch at Pole 3 (2 branches)',
@@ -1882,6 +1907,8 @@
                 '0': 'Hari ini',
                 '1': 'Besok',
                 '2': 'Lusa',
+                'Berawan Tebal Stabil (Diffuse Radiation)': 'Berawan tebal stabil',
+                'custom': 'Kustom (Atur tiap 3 jam)',
                 'Linear Radial (Standar)': 'Linear radial (Standar)',
                 'Percabangan di Tiang 2 (2 Cabang)': 'Percabangan di Tiang 2 (2 cabang)',
                 'Percabangan di Tiang 3 (2 Cabang)': 'Percabangan di Tiang 3 (2 cabang)',
@@ -1919,7 +1946,7 @@
             });
 
             const optMap = OPTION_I18N[currentLang] || {};
-            ['wiz_weather_mode', 'wiz_weather_day', 'wiz_topology_type', 'wiz_pv_placement_mode', 'topology_type', 'pv_placement_mode'].forEach(selId => {
+            ['wiz_weather_mode', 'wiz_weather_day', 'wiz_manual_preset', 'weather_3h_preset', 'wiz_topology_type', 'wiz_pv_placement_mode', 'topology_type', 'pv_placement_mode'].forEach(selId => {
                 const sel = document.getElementById(selId);
                 if (!sel) return;
                 Array.from(sel.options).forEach(opt => {
@@ -2126,6 +2153,11 @@
             }
             if (document.getElementById('wiz_weather_mode') && document.getElementById('weather_mode')) {
                 document.getElementById('wiz_weather_mode').value = document.getElementById('weather_mode').value;
+                onWizardWeatherModeChange(document.getElementById('wiz_weather_mode').value);
+            }
+            if (document.getElementById('wiz_manual_preset') && document.getElementById('weather_3h_preset')) {
+                document.getElementById('wiz_manual_preset').value = document.getElementById('weather_3h_preset').value;
+                onWizardManualPresetChange(document.getElementById('wiz_manual_preset').value);
             }
             if (document.getElementById('wiz_weather_day') && document.getElementById('weather_bmkg_day')) {
                 document.getElementById('wiz_weather_day').value = document.getElementById('weather_bmkg_day').value;
@@ -2193,6 +2225,9 @@
             if (document.getElementById('wiz_weather_mode') && document.getElementById('weather_mode')) {
                 document.getElementById('weather_mode').value = document.getElementById('wiz_weather_mode').value;
                 toggleWeatherMode();
+            }
+            if (document.getElementById('wiz_manual_preset') && document.getElementById('weather_3h_preset')) {
+                document.getElementById('weather_3h_preset').value = document.getElementById('wiz_manual_preset').value;
             }
             if (document.getElementById('wiz_weather_day') && document.getElementById('weather_bmkg_day')) {
                 document.getElementById('weather_bmkg_day').value = document.getElementById('wiz_weather_day').value;
@@ -2640,8 +2675,25 @@
             renderManualSlotsTable();
         }
 
+        function onWizardManualPresetChange(selPreset) {
+            const container = document.getElementById('wiz_manual_slots_container');
+            const sidePreset = document.getElementById('weather_3h_preset');
+            if (sidePreset) sidePreset.value = selPreset;
+
+            if (selPreset !== 'custom' && PRESETS_3H_DATA[selPreset]) {
+                currentManualWeatherSlots = JSON.parse(JSON.stringify(PRESETS_3H_DATA[selPreset].slots));
+                if (container) container.style.display = 'none';
+            } else if (selPreset === 'custom') {
+                if (container) container.style.display = 'block';
+            }
+            renderManualRibbon();
+            renderManualSlotsTable();
+        }
+
         function onManualPresetChange() {
             const selPreset = document.getElementById('weather_3h_preset').value;
+            const wizPreset = document.getElementById('wiz_manual_preset');
+            if (wizPreset) wizPreset.value = selPreset;
             const descEl = document.getElementById('manual_preset_desc');
             if (selPreset !== 'custom' && PRESETS_3H_DATA[selPreset]) {
                 currentManualWeatherSlots = JSON.parse(JSON.stringify(PRESETS_3H_DATA[selPreset].slots));
@@ -2667,30 +2719,35 @@
         }
 
         function renderManualSlotsTable() {
-            const tbody = document.getElementById('manual_slots_tbody');
-            if (!tbody) return;
-            tbody.innerHTML = '';
+            const tbodies = [
+                document.getElementById('manual_slots_tbody'),
+                document.getElementById('wiz_manual_slots_tbody')
+            ].filter(Boolean);
+            if (tbodies.length === 0) return;
 
-            currentManualWeatherSlots.forEach((slot, idx) => {
-                const tr = document.createElement('tr');
-                let optionsHtml = '';
-                WEATHER_OPTIONS_LIST.forEach(opt => {
-                    const sel = opt === slot.weather ? 'selected' : '';
-                    optionsHtml += `<option value="${opt}" ${sel}>${opt}</option>`;
+            tbodies.forEach(tbody => {
+                tbody.innerHTML = '';
+                currentManualWeatherSlots.forEach((slot, idx) => {
+                    const tr = document.createElement('tr');
+                    let optionsHtml = '';
+                    WEATHER_OPTIONS_LIST.forEach(opt => {
+                        const sel = opt === slot.weather ? 'selected' : '';
+                        optionsHtml += `<option value="${opt}" ${sel}>${opt}</option>`;
+                    });
+
+                    tr.innerHTML = `
+                        <td class="tabular" style="font-size: 11px; color: var(--text-primary); font-weight: 500;">${slot.time.replace(':00', '').replace(':00', '')}</td>
+                        <td>
+                            <select onchange="onManualSlotWeatherChange(${idx}, this.value)" style="font-size: 11px; padding: 4px 6px;">
+                                ${optionsHtml}
+                            </select>
+                        </td>
+                        <td>
+                            <input type="number" min="15" max="45" step="0.5" value="${slot.temp_c}" onchange="onManualSlotTempChange(${idx}, parseFloat(this.value))" style="font-size: 11px; width: 58px; text-align: center; padding: 4px;">
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
                 });
-
-                tr.innerHTML = `
-                    <td style="font-family: var(--font-mono); font-size: 9.5px; color: #FFFFFF; font-weight: 600;">${slot.time.replace(':00', '').replace(':00', '')}</td>
-                    <td>
-                        <select onchange="onManualSlotWeatherChange(${idx}, this.value)" style="font-size: 10px; padding: 2px 4px;">
-                            ${optionsHtml}
-                        </select>
-                    </td>
-                    <td>
-                        <input type="number" min="15" max="45" step="0.5" value="${slot.temp_c}" onchange="onManualSlotTempChange(${idx}, parseFloat(this.value))" style="font-size: 10px; width: 55px; text-align: center;">
-                    </td>
-                `;
-                tbody.appendChild(tr);
             });
         }
 
@@ -2698,18 +2755,28 @@
             currentManualWeatherSlots[idx].weather = val;
             const presetSelect = document.getElementById('weather_3h_preset');
             if (presetSelect) presetSelect.value = 'custom';
+            const wizPreset = document.getElementById('wiz_manual_preset');
+            if (wizPreset) wizPreset.value = 'custom';
             const descEl = document.getElementById('manual_preset_desc');
             if (descEl) descEl.innerText = 'Skenario Kustom Pengguna: Disesuaikan per 3 jam.';
             renderManualRibbon();
-            executeSimulation();
+            renderManualSlotsTable();
+            if (typeof currentAppView === 'undefined' || currentAppView !== 'setup') {
+                executeSimulation();
+            }
         }
 
         function onManualSlotTempChange(idx, val) {
             currentManualWeatherSlots[idx].temp_c = isNaN(val) ? 28.0 : val;
             const presetSelect = document.getElementById('weather_3h_preset');
             if (presetSelect) presetSelect.value = 'custom';
+            const wizPreset = document.getElementById('wiz_manual_preset');
+            if (wizPreset) wizPreset.value = 'custom';
             renderManualRibbon();
-            executeSimulation();
+            renderManualSlotsTable();
+            if (typeof currentAppView === 'undefined' || currentAppView !== 'setup') {
+                executeSimulation();
+            }
         }
 
         function renderManualRibbon() {
