@@ -598,7 +598,7 @@ def download_excel():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     print("\n" + "="*65)
-    print("  ⚡ VoltaSol-Sim v4.0 (Web Server HTML5 & Flask)")
+    print("  VoltaSol-Sim v4.0 (Web Server HTML5 & Flask)")
     print("  Projek Praktikum Pemrograman Dasar - Teknologi Rekayasa Elektro")
     print(f"  Server berjalan pada port: {port}")
     print("="*65 + "\n")
